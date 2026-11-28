@@ -275,10 +275,98 @@ function StockPriceChart({ history }) {
 }
 
 
+function buildPlainLanguageSummary(data) {
+  const name = data.company_name || data.ticker;
+  const price = data.price || {};
+  const fund = data.fundamentals || {};
+  const piot = data.piotroski || {};
+  const tech = data.technicals || {};
+  const verdict = data.verdict || {};
+
+  const s1 =
+    price.current_price != null
+      ? `**${name}** is currently trading at **₹${num(price.current_price)}**, ${
+          price.change_1y_pct != null
+            ? price.change_1y_pct >= 0
+              ? `up **${price.change_1y_pct.toFixed(1)}%** over the past year`
+              : `down **${Math.abs(price.change_1y_pct).toFixed(1)}%** over the past year`
+            : "with steady recent activity"
+        }.`
+      : `**${name}** is listed on the NSE.`;
+
+  const s2 =
+    fund.revenue_growth_yoy_pct != null || fund.profit_growth_yoy_pct != null
+      ? `Over the past year, the company's sales ${
+          fund.revenue_growth_yoy_pct != null
+            ? fund.revenue_growth_yoy_pct >= 0
+              ? `grew by **${fund.revenue_growth_yoy_pct}%**`
+              : `fell by **${Math.abs(fund.revenue_growth_yoy_pct)}%**`
+            : "remained steady"
+        } and its profits ${
+          fund.profit_growth_yoy_pct != null
+            ? fund.profit_growth_yoy_pct >= 0
+              ? `increased by **${fund.profit_growth_yoy_pct}%**`
+              : `dropped by **${Math.abs(fund.profit_growth_yoy_pct)}%**`
+            : "stayed stable"
+        }.`
+      : `Recent yearly sales and profit figures are currently limited.`;
+
+  const debtDesc =
+    fund.debt_to_equity == null
+      ? "Its debt level data is not available"
+      : fund.debt_to_equity < 0.5
+      ? "The company carries very low debt, keeping its finances safe"
+      : fund.debt_to_equity <= 1.5
+      ? "The company carries a moderate amount of debt"
+      : "The company carries high debt, which adds financial risk";
+
+  const healthDesc =
+    piot.score == null
+      ? ""
+      : piot.score >= 7
+      ? `, and it passed **${piot.score} out of 9** financial health checks`
+      : piot.score >= 4
+      ? `, and it passed **${piot.score} out of 9** financial health checks`
+      : `, though it only passed **${piot.score} out of 9** financial health checks`;
+
+  const s3 = `${debtDesc}${healthDesc}.`;
+
+  const valDesc =
+    fund.pe == null
+      ? "In terms of price momentum, the stock currently shows "
+      : fund.pe < 20
+      ? `At a price-to-earnings ratio of **${num(fund.pe)}**, the stock looks reasonably priced, and its recent price trend shows `
+      : fund.pe > 45
+      ? `At a price-to-earnings ratio of **${num(fund.pe)}**, the stock is priced on the expensive side, and its recent price trend shows `
+      : `At a price-to-earnings ratio of **${num(fund.pe)}**, the stock is fairly valued, and its recent price trend shows `;
+
+  const momDesc =
+    (tech.technical_score || 0) >= 60
+      ? "positive upward strength."
+      : (tech.technical_score || 0) >= 40
+      ? "mixed, sideways movement."
+      : "weak downward pressure.";
+
+  const s4 = `${valDesc}${momDesc}`;
+
+  const overall = verdict.overall || "Moderate Opportunity";
+  const suitDesc =
+    overall === "Strong Buy Zone"
+      ? "Overall, this looks well-suited for long-term investors looking for a financially solid business."
+      : overall === "Moderate Opportunity"
+      ? "Overall, this may suit patient investors who are comfortable watching how the next few quarters perform."
+      : "Overall, cautious investors may want to wait for stronger financial or price signals before investing.";
+
+  return `${s1} ${s2}\n\n${s3} ${s4}\n\n${suitDesc}`;
+}
+
+
 // ── Stock Analysis Dashboard ─────────────────────────────────────────────────
 
 function StockDashboard({ data }) {
   const [activeTab, setActiveTab] = useState("overview");
+  const [aiSummary, setAiSummary] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
   const price = data.price || {};
   const fund = data.fundamentals || {};
   const tech = data.technicals || {};
@@ -292,6 +380,38 @@ function StockDashboard({ data }) {
 
   // Piotroski score: treat 0 as valid, only null/undefined as missing
   const piotScore = piot.score != null ? piot.score : null;
+
+  useEffect(() => {
+    setAiSummary(null);
+  }, [data.ticker]);
+
+  useEffect(() => {
+    if (activeTab !== "ai_advisor" || aiSummary !== null) return;
+    let cancelled = false;
+    setAiLoading(true);
+    fetch(`${API}/api/stock/summarize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticker: displayTicker, analysis_data: data }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled) {
+          setAiSummary(json.summary || buildPlainLanguageSummary(data));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAiSummary(buildPlainLanguageSummary(data));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, displayTicker, data, aiSummary]);
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300 w-full">
@@ -592,10 +712,15 @@ function StockDashboard({ data }) {
 
       {/* ── AI Rating Tab ── */}
       {activeTab === "ai_advisor" && (
-        <Card title="Analysis summary">
-          <FormattedText
-            text={`**${displayTicker}** scores **${piotScore != null ? piotScore : "—"}/9** on Piotroski financial health criteria. Debt-to-Equity is **${num(fund.debt_to_equity)}**.\n\nTrading at **₹${num(price.current_price)}**, positioned at **${price.position_in_52w_range_pct || 50}%** of the 52-week range.`}
-          />
+        <Card title="Simple summary">
+          {aiLoading ? (
+            <div className="flex items-center gap-3 text-sm text-zinc-400 py-2">
+              <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin shrink-0" />
+              <span>Writing a simple summary...</span>
+            </div>
+          ) : (
+            <FormattedText text={aiSummary || buildPlainLanguageSummary(data)} />
+          )}
         </Card>
       )}
     </div>

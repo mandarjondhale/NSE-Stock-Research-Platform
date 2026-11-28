@@ -320,12 +320,39 @@ def get_price(ticker: str):
         raise HTTPException(500, str(e))
 
 
+def _build_summary_prompt(ticker: str, d: dict) -> str:
+    """Build a plain-language prompt asking for a 4-5 sentence summary for everyday investors."""
+    verdict = d.get("verdict", {})
+    fin = d.get("fundamentals", {})
+    price = d.get("price", {})
+    piotroski = d.get("piotroski", {})
+    tech = d.get("technicals", {})
+
+    return f"""Write 4 to 5 short, clear sentences explaining this Indian stock to an everyday person who has no finance background.
+Use simple, everyday words. Do NOT use technical jargon like "Piotroski", "RSI", "MACD", "P/E", "ROE", or "D/E" — instead, explain what the numbers actually mean in plain English (for example: "growing profits", "low debt", "fairly priced", "expensive compared to earnings", "price has been rising steadily").
+
+Here are the facts to base your explanation on:
+- Company: {d.get('company_name')} ({ticker})
+- Overall rating: {verdict.get('overall')}
+- Price today: ₹{price.get('current_price')} (1-year change: {price.get('change_1y_pct')}%)
+- Valuation (P/E): {fin.get('pe')} | Return on shareholder money (ROE): {fin.get('roe')}% | Debt level (D/E): {fin.get('debt_to_equity')}
+- Yearly sales growth: {fin.get('revenue_growth_yoy_pct')}% | Yearly profit growth: {fin.get('profit_growth_yoy_pct')}%
+- Financial health score: {piotroski.get('score')}/9
+- Price momentum score: {tech.get('technical_score')}/100
+- Key strengths: {', '.join(verdict.get('flags', [])[:3]) or 'None highlighted'}
+- Key risks: {', '.join(verdict.get('warnings', [])[:3]) or 'None highlighted'}
+
+Rules:
+- Strictly 4 to 5 sentences.
+- Be specific with the real numbers (like ₹ price, % growth, % return) in a natural way.
+- End with one clear sentence on what type of investor this stock is best suited for."""
+
+
 @app.post("/api/stock/summarize")
 def summarize_with_ai(req: SummarizeRequest):
     """
-    OPTIONAL — uses Gemini to write a 3-sentence plain-language summary.
+    OPTIONAL — uses Gemini to write a 4-5 sentence plain-language summary.
     Only called if GEMINI_API_KEY is set. App works 100% without this.
-    Token usage: ~200 tokens per call (tiny).
     """
     gemini_key = os.getenv("GEMINI_API_KEY")
     if not gemini_key:
@@ -338,30 +365,10 @@ def summarize_with_ai(req: SummarizeRequest):
     try:
         import google.generativeai as genai
         genai.configure(api_key=gemini_key)
-        d = req.analysis_data
-        verdict = d.get("verdict", {})
-        fin = d.get("fundamentals", {})
-        price = d.get("price", {})
-        piotroski = d.get("piotroski", {})
-        tech = d.get("technicals", {})
-
-        prompt = f"""Write exactly 3 sentences summarizing this Indian stock for a retail investor.
-Be specific, use the numbers, keep plain language. No jargon.
-
-Stock: {d.get('company_name')} ({req.ticker})
-Overall verdict: {verdict.get('overall')}
-P/E: {fin.get('pe')} | ROE: {fin.get('roe')}% | D/E: {fin.get('debt_to_equity')}
-Revenue growth: {fin.get('revenue_growth_yoy_pct')}% | Profit growth: {fin.get('profit_growth_yoy_pct')}%
-1Y price change: {price.get('change_1y_pct')}%
-Piotroski F-Score: {piotroski.get('score')}/9
-Technical score: {tech.get('technical_score')}/100
-Positives: {', '.join(verdict.get('flags', [])[:3])}
-Warnings: {', '.join(verdict.get('warnings', [])[:3])}
-
-3 sentences only. End with what type of investor this suits."""
+        prompt = _build_summary_prompt(req.ticker, req.analysis_data)
 
         response = None
-        for model_name in ["gemini-1.5-flash", "gemini-pro"]:
+        for model_name in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-pro"]:
             try:
                 model = genai.GenerativeModel(model_name)
                 response = model.generate_content(prompt)
@@ -390,7 +397,7 @@ Warnings: {', '.join(verdict.get('warnings', [])[:3])}
 @app.post("/api/stock/summarize/stream")
 def summarize_with_ai_stream(req: SummarizeRequest):
     """
-    Streams a 3-sentence AI summary of the stock analysis using Gemini.
+    Streams a 4-5 sentence plain-language AI summary of the stock analysis using Gemini.
     """
     gemini_key = os.getenv("GEMINI_API_KEY")
     if not gemini_key:
@@ -401,45 +408,20 @@ def summarize_with_ai_stream(req: SummarizeRequest):
     try:
         import google.generativeai as genai
         genai.configure(api_key=gemini_key)
-
-        d = req.analysis_data
-        verdict = d.get("verdict", {})
-        fin = d.get("fundamentals", {})
-        price = d.get("price", {})
-        piotroski = d.get("piotroski", {})
-        tech = d.get("technicals", {})
-
-        prompt = f"""Write exactly 3 sentences summarizing this Indian stock for a retail investor.
-Be specific, use the numbers, keep plain language. No jargon.
-
-Stock: {d.get('company_name')} ({req.ticker})
-Overall verdict: {verdict.get('overall')}
-P/E: {fin.get('pe')} | ROE: {fin.get('roe')}% | D/E: {fin.get('debt_to_equity')}
-Revenue growth: {fin.get('revenue_growth_yoy_pct')}% | Profit growth: {fin.get('profit_growth_yoy_pct')}%
-1Y price change: {price.get('change_1y_pct')}%
-Piotroski F-Score: {piotroski.get('score')}/9
-Technical score: {tech.get('technical_score')}/100
-Positives: {', '.join(verdict.get('flags', [])[:3])}
-Warnings: {', '.join(verdict.get('warnings', [])[:3])}
-
-3 sentences only. End with what type of investor this suits."""
+        prompt = _build_summary_prompt(req.ticker, req.analysis_data)
 
         def token_generator():
-            try:
-                model = genai.GenerativeModel("gemini-1.5-flash")
-                response = model.generate_content(prompt, stream=True)
-                for chunk in response:
-                    if chunk.text:
-                        yield chunk.text
-            except Exception as e:
+            for model_name in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-pro"]:
                 try:
-                    model = genai.GenerativeModel("gemini-pro")
+                    model = genai.GenerativeModel(model_name)
                     response = model.generate_content(prompt, stream=True)
                     for chunk in response:
                         if chunk.text:
                             yield chunk.text
-                except Exception as e2:
-                    yield f"AI summary generation failed: {str(e2)}"
+                    return
+                except Exception:
+                    continue
+            yield "AI summary generation failed."
 
         return StreamingResponse(token_generator(), media_type="text/plain")
     except Exception as e:
