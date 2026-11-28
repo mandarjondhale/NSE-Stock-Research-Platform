@@ -133,7 +133,7 @@ def get_price_data(ticker: str) -> dict:
 
 # ── Fundamentals ──────────────────────────────────────────────────────────────
 
-def get_fundamentals(ticker: str) -> dict:
+def get_fundamentals(ticker: str, screener_data: dict | None = None) -> dict:
     """Get fundamental metrics: P/E, P/B, ROE, ROCE, Debt/Equity."""
     if "." not in ticker:
         ticker = ticker + ".NS"
@@ -144,10 +144,14 @@ def get_fundamentals(ticker: str) -> dict:
     except Exception:
         info = {}
 
-    screener_data = get_screener_fundamentals(ticker)
+    if screener_data is None:
+        screener_data = get_screener_fundamentals(ticker)
 
     def get_m(s_key, y_key, default=None):
-        return screener_data.get(s_key.lower(), info.get(y_key, default))
+        val = screener_data.get(s_key.lower())
+        if val is not None:
+            return val
+        return info.get(y_key, default)
 
     pe = get_m("Stock P/E", "trailingPE", None)
     pb = screener_data.get("pb_ratio_calculated") or get_m("Price to book value", "priceToBook", None)
@@ -155,7 +159,9 @@ def get_fundamentals(ticker: str) -> dict:
     if isinstance(roe, (int, float)) and roe < 1:
         roe = roe * 100
 
-    de = screener_data.get("debt_to_equity") or info.get("debtToEquity", None)
+    de = screener_data.get("debt_to_equity")
+    if de is None:
+        de = info.get("debtToEquity", None)
     if isinstance(de, (int, float)) and de > 10:
         de = de / 100.0
 
@@ -164,15 +170,16 @@ def get_fundamentals(ticker: str) -> dict:
     # EPS: screener first, then yfinance info
     eps = screener_data.get("eps") or info.get("trailingEps", None)
 
-    # Sector / Industry: yfinance info is the source; fallback to screener if blank
+    # Company Name, Sector, Industry: yfinance info first, then Screener.in fallback
+    company_name = info.get("longName") or screener_data.get("company_name") or ticker.replace(".NS", "")
     sector   = info.get("sector") or screener_data.get("sector") or None
     industry = info.get("industry") or screener_data.get("industry") or None
 
     return {
-        "company_name": info.get("longName", ticker.replace(".NS", "")),
+        "company_name": company_name,
         "sector": sector,
         "industry": industry,
-        "description": info.get("longBusinessSummary", f"NSE listed enterprise — {ticker}")[:250],
+        "description": info.get("longBusinessSummary", f"NSE listed enterprise — {company_name}")[:250],
         "market_cap": mcap,
         "pe": round(float(pe), 2) if pe is not None else None,
         "pb": round(float(pb), 2) if pb is not None else None,
@@ -371,28 +378,151 @@ def _safe_val(df: pd.DataFrame, row_names: list[str], col_idx: int = 0) -> float
     return None
 
 
-def get_piotroski_score(ticker: str) -> dict:
+def _piotroski_from_screener(screener_data: dict) -> dict:
+    """
+    Fallback 9-point Piotroski F-Score computed from Screener.in multi-year
+    Profit & Loss, Balance Sheet, and Cash Flow tables when yFinance is blocked.
+    """
+    stmts = (screener_data or {}).get("statements") or {}
+    pl = stmts.get("pl") or {}
+    bs = stmts.get("bs") or {}
+    cf = stmts.get("cf") or {}
+
+    periods = [p for p in pl.keys() if p in bs]
+    if len(periods) < 2:
+        return {"score": None, "max": 9, "verdict": "Financial statements unavailable", "criteria": {}}
+
+    p0, p1 = periods[0], periods[1]
+    p2 = periods[2] if len(periods) > 2 else None
+
+    assets_now = bs[p0].get("total_assets")
+    assets_prev = bs[p1].get("total_assets")
+    assets_prev2 = bs[p2].get("total_assets") if p2 else None
+
+    avg_assets = ((assets_now or 0) + (assets_prev or assets_now or 1)) / 2 if (assets_now or assets_prev) else None
+    avg_assets_prev = ((assets_prev or 0) + (assets_prev2 or assets_prev or 1)) / 2 if (assets_prev or assets_prev2) else None
+
+    net_now = pl[p0].get("net_profit")
+    net_prev = pl[p1].get("net_profit")
+    cfo_now = (cf.get(p0) or {}).get("cfo")
+
+    criteria = {}
+
+    # F1: ROA positive
+    roa_now = (net_now / avg_assets) if (net_now is not None and avg_assets) else None
+    f1 = 1 if (roa_now is not None and roa_now > 0) else 0
+    criteria["F1_roa_positive"] = {
+        "pass": bool(f1),
+        "detail": f"ROA = {round(roa_now * 100, 2)}%" if roa_now is not None else "Data unavailable",
+    }
+
+    # F2: Operating cash flow positive (values on Screener are already in Cr)
+    f2 = 1 if (cfo_now is not None and cfo_now > 0) else 0
+    criteria["F2_cfo_positive"] = {
+        "pass": bool(f2),
+        "detail": f"CFO = ₹{round(cfo_now, 1)} Cr" if cfo_now is not None else "Data unavailable",
+    }
+
+    # F3: ROA improved YoY
+    roa_prev = (net_prev / avg_assets_prev) if (net_prev is not None and avg_assets_prev) else None
+    f3 = 1 if (roa_now is not None and roa_prev is not None and roa_now > roa_prev) else 0
+    criteria["F3_roa_improving"] = {
+        "pass": bool(f3),
+        "detail": f"ROA now={round((roa_now or 0)*100,2)}% prev={round((roa_prev or 0)*100,2)}%"
+                  if (roa_now is not None and roa_prev is not None) else "Data unavailable",
+    }
+
+    # F4: Accruals — CFO/Assets > ROA
+    cfo_ratio = (cfo_now / avg_assets) if (cfo_now is not None and avg_assets) else None
+    f4 = 1 if (cfo_ratio is not None and roa_now is not None and cfo_ratio > roa_now) else 0
+    criteria["F4_accruals_low"] = {
+        "pass": bool(f4),
+        "detail": f"CFO/Assets={round((cfo_ratio or 0)*100,2)}% vs ROA={round((roa_now or 0)*100,2)}%"
+                  if cfo_ratio is not None and roa_now is not None else "Data unavailable",
+    }
+
+    # F5: Leverage decreased YoY (Borrowings / Total Assets)
+    debt_now = bs[p0].get("borrowings")
+    debt_prev = bs[p1].get("borrowings")
+    ltd_now = (debt_now / assets_now) if (debt_now is not None and assets_now) else None
+    ltd_prev = (debt_prev / assets_prev) if (debt_prev is not None and assets_prev) else None
+    f5 = 1 if (ltd_now is not None and ltd_prev is not None and ltd_now < ltd_prev) else 0
+    criteria["F5_leverage_decreased"] = {
+        "pass": bool(f5),
+        "detail": f"Debt/Assets now={round((ltd_now or 0)*100,1)}% prev={round((ltd_prev or 0)*100,1)}%"
+                  if ltd_now is not None and ltd_prev is not None else "Data unavailable",
+    }
+
+    # F6: Liquidity ratio improved YoY (Other Assets / Other Liabilities)
+    oa_now, ol_now = bs[p0].get("other_assets"), bs[p0].get("other_liabilities")
+    oa_prev, ol_prev = bs[p1].get("other_assets"), bs[p1].get("other_liabilities")
+    cr_now = (oa_now / ol_now) if (oa_now and ol_now and ol_now > 0) else None
+    cr_prev = (oa_prev / ol_prev) if (oa_prev and ol_prev and ol_prev > 0) else None
+    f6 = 1 if (cr_now is not None and cr_prev is not None and cr_now > cr_prev) else 0
+    criteria["F6_current_ratio_improved"] = {
+        "pass": bool(f6),
+        "detail": f"Liquidity ratio now={round(cr_now or 0,2)} prev={round(cr_prev or 0,2)}"
+                  if cr_now is not None and cr_prev is not None else "Data unavailable",
+    }
+
+    # F7: No dilution (Equity capital did not increase > 2%)
+    eq_now = bs[p0].get("equity_capital")
+    eq_prev = bs[p1].get("equity_capital")
+    if eq_now is not None and eq_prev is not None and eq_prev > 0:
+        f7 = 1 if eq_now <= eq_prev * 1.02 else 0
+        criteria["F7_no_dilution"] = {
+            "pass": bool(f7),
+            "detail": f"Equity capital now=₹{eq_now} Cr prev=₹{eq_prev} Cr",
+        }
+    else:
+        f7 = 0
+        criteria["F7_no_dilution"] = {"pass": False, "detail": "Share capital data unavailable"}
+
+    # F8: Operating margin improved YoY
+    opm_now = pl[p0].get("opm_pct")
+    opm_prev = pl[p1].get("opm_pct")
+    f8 = 1 if (opm_now is not None and opm_prev is not None and opm_now > opm_prev) else 0
+    criteria["F8_gross_margin_improved"] = {
+        "pass": bool(f8),
+        "detail": f"Operating margin now={round(opm_now or 0,1)}% prev={round(opm_prev or 0,1)}%"
+                  if opm_now is not None and opm_prev is not None else "Data unavailable",
+    }
+
+    # F9: Asset turnover improved YoY
+    sales_now = pl[p0].get("sales")
+    sales_prev = pl[p1].get("sales")
+    at_now = (sales_now / avg_assets) if (sales_now is not None and avg_assets) else None
+    at_prev = (sales_prev / avg_assets_prev) if (sales_prev is not None and avg_assets_prev) else None
+    f9 = 1 if (at_now is not None and at_prev is not None and at_now > at_prev) else 0
+    criteria["F9_asset_turnover_improved"] = {
+        "pass": bool(f9),
+        "detail": f"Asset turnover now={round(at_now or 0,3)} prev={round(at_prev or 0,3)}"
+                  if at_now is not None and at_prev is not None else "Data unavailable",
+    }
+
+    score = f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9
+    if score >= 8:
+        verdict = "Excellent Quality Stock"
+    elif score >= 6:
+        verdict = "Strong Quality Stock"
+    elif score >= 4:
+        verdict = "Average Quality"
+    else:
+        verdict = "Weak Fundamentals"
+
+    return {
+        "score": score,
+        "max": 9,
+        "verdict": verdict,
+        "criteria": criteria,
+    }
+
+
+def get_piotroski_score(ticker: str, screener_data: dict | None = None) -> dict:
     """
     Compute the full 9-point Piotroski F-Score from real financial statements.
-
-    The nine criteria:
-
-    PROFITABILITY (4 points)
-      F1  ROA positive this year
-      F2  Operating cash flow positive this year
-      F3  ROA improved YoY
-      F4  Accruals (CFO/Assets > ROA) — quality of earnings
-
-    LEVERAGE / LIQUIDITY (3 points)
-      F5  Long-term debt ratio decreased YoY
-      F6  Current ratio improved YoY
-      F7  No new shares issued in past year
-
-    OPERATING EFFICIENCY (2 points)
-      F8  Gross margin improved YoY
-      F9  Asset turnover improved YoY
-
-    Data source: yfinance .financials, .balance_sheet, .cashflow
+    Primary: yfinance .financials, .balance_sheet, .cashflow.
+    Fallback: Screener.in multi-year statement tables.
     """
     if "." not in ticker:
         ticker = ticker + ".NS"
@@ -400,18 +530,21 @@ def get_piotroski_score(ticker: str) -> dict:
     stock = yf.Ticker(ticker, session=yf_session)
 
     # ── Fetch statements ──────────────────────────────────────────────────────
+    fin = bs = cf = None
+    info = {}
     try:
-        fin   = stock.financials        # income statement — columns = periods (newest first)
+        fin   = stock.financials
         bs    = stock.balance_sheet
         cf    = stock.cashflow
         info  = stock.info or {}
-    except Exception as e:
-        # yfinance sometimes returns empty JSON body → JSONDecodeError
-        return {"score": None, "max": 9, "verdict": "Financial statements temporarily unavailable", "criteria": {}}
+    except Exception:
+        fin = None
 
-    # Guard: if statements came back empty, return early cleanly
-    if fin is None or (hasattr(fin, 'empty') and fin.empty):
-        return {"score": None, "max": 9, "verdict": "No annual financial data available", "criteria": {}}
+    # Fallback to Screener.in if yFinance statements failed or came back empty
+    if fin is None or (hasattr(fin, "empty") and fin.empty) or bs is None or (hasattr(bs, "empty") and bs.empty):
+        if screener_data is None:
+            screener_data = get_screener_fundamentals(ticker)
+        return _piotroski_from_screener(screener_data)
 
     criteria = {}
 
@@ -561,25 +694,94 @@ def get_piotroski_score(ticker: str) -> dict:
 
 # ── Historical Financial Comparison ──────────────────────────────────────────
 
-def get_historical_financials(ticker: str) -> dict:
+def _historical_from_screener(screener_data: dict) -> dict:
+    """Fallback historical snapshots & YoY trends from Screener.in tables."""
+    stmts = (screener_data or {}).get("statements") or {}
+    pl = stmts.get("pl") or {}
+    bs = stmts.get("bs") or {}
+    cf = stmts.get("cf") or {}
+
+    periods = [p for p in pl.keys() if p in bs][:4]
+    if not periods:
+        return {"available": False, "reason": "No annual financial statements available"}
+
+    snapshots = []
+    for p in periods:
+        rev = pl[p].get("sales")
+        n_inc = pl[p].get("net_profit")
+        opm = pl[p].get("opm_pct")
+        cfo = (cf.get(p) or {}).get("cfo")
+        assets = bs[p].get("total_assets")
+        debt = bs[p].get("borrowings")
+        eqty = bs[p].get("equity")
+
+        snapshots.append({
+            "year": p,
+            "revenue_cr": round(rev, 1) if rev is not None else None,
+            "net_income_cr": round(n_inc, 1) if n_inc is not None else None,
+            "gross_margin_pct": round(opm, 1) if opm is not None else None,
+            "cfo_cr": round(cfo, 1) if cfo is not None else None,
+            "total_assets_cr": round(assets, 1) if assets is not None else None,
+            "long_term_debt_cr": round(debt, 1) if debt is not None else None,
+            "debt_to_equity": round(debt / eqty, 2) if (debt is not None and eqty and eqty > 0) else None,
+        })
+
+    if len(snapshots) < 2:
+        return {"available": True, "snapshots": snapshots, "trends": {}}
+
+    cur, prv = snapshots[0], snapshots[1]
+
+    def _trend(now, prev, label):
+        if now is None or prev is None or prev == 0:
+            return {"label": label, "direction": "unknown", "change_pct": None}
+        chg = round(((now - prev) / abs(prev)) * 100, 1)
+        return {"label": label, "direction": "up" if chg >= 0 else "down", "change_pct": chg}
+
+    trends = {
+        "revenue":      _trend(cur["revenue_cr"],       prv["revenue_cr"],       "Revenue"),
+        "net_income":   _trend(cur["net_income_cr"],    prv["net_income_cr"],    "Net Income"),
+        "gross_margin": _trend(cur["gross_margin_pct"], prv["gross_margin_pct"], "Operating Margin"),
+        "cfo":          _trend(cur["cfo_cr"],           prv["cfo_cr"],           "Operating Cash Flow"),
+        "debt": {
+            "label": "Long-Term Debt",
+            "direction": "down" if (
+                cur["long_term_debt_cr"] is not None and
+                prv["long_term_debt_cr"] is not None and
+                cur["long_term_debt_cr"] < prv["long_term_debt_cr"]
+            ) else "up" if (
+                cur["long_term_debt_cr"] is not None and
+                prv["long_term_debt_cr"] is not None
+            ) else "unknown",
+            "change_pct": round(
+                ((cur["long_term_debt_cr"] - prv["long_term_debt_cr"]) / abs(prv["long_term_debt_cr"])) * 100, 1
+            ) if (cur["long_term_debt_cr"] and prv["long_term_debt_cr"]) else None,
+        },
+    }
+
+    return {"available": True, "snapshots": snapshots, "trends": trends}
+
+
+def get_historical_financials(ticker: str, screener_data: dict | None = None) -> dict:
     """
-    Extract YoY comparisons for the last 3 years from yfinance financial
-    statements: revenue, net income, gross margin, EPS, and debt.
-    Returns a list of annual snapshots (newest first) plus trend labels.
+    Extract YoY comparisons for the last 3-4 years from yfinance financial
+    statements, falling back to Screener.in when yFinance is unavailable.
     """
     if "." not in ticker:
         ticker = ticker + ".NS"
 
     stock = yf.Ticker(ticker, session=yf_session)
+    fin = bs = cf = None
     try:
         fin = stock.financials
         bs  = stock.balance_sheet
         cf  = stock.cashflow
     except Exception:
-        return {"available": False, "reason": "Could not fetch financial statements"}
+        fin = None
 
     if fin is None or fin.empty:
-        return {"available": False, "reason": "No annual financial statements available"}
+        if screener_data is None:
+            screener_data = get_screener_fundamentals(ticker)
+        return _historical_from_screener(screener_data)
 
     snapshots = []
     num_periods = min(fin.shape[1], 4)  # up to 4 years of data
@@ -759,10 +961,13 @@ def full_stock_analysis(ticker: str) -> dict:
     # Reuse the Close series from price fetch to avoid a duplicate HTTP call (Reality Check #9)
     close_series = price.pop("_close_series", None)
 
-    fundamentals = get_fundamentals(ticker)
+    # Fetch Screener.in once and reuse across fundamentals, Piotroski, and historical
+    screener_data = get_screener_fundamentals(ticker)
+
+    fundamentals = get_fundamentals(ticker, screener_data=screener_data)
     technicals   = get_technical_indicators(ticker, close_series=close_series)
-    piotroski    = get_piotroski_score(ticker)
-    historical   = get_historical_financials(ticker)
+    piotroski    = get_piotroski_score(ticker, screener_data=screener_data)
+    historical   = get_historical_financials(ticker, screener_data=screener_data)
     verdict      = _build_verdict(fundamentals, technicals, piotroski, historical)
 
     clean_ticker = ticker.replace(".NS", "").replace(".BO", "")
