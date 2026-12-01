@@ -25,17 +25,17 @@ function num(v, decimals = 2) {
 }
 
 function changeColor(v) {
-  if (v == null) return "text-zinc-500";
-  return v > 0 ? "text-emerald-400" : v < 0 ? "text-rose-400" : "text-zinc-500";
+  if (v == null) return "text-slate-400";
+  return v > 0 ? "text-emerald-600" : v < 0 ? "text-rose-600" : "text-slate-500";
 }
 
 function changeBgBadge(v) {
-  if (v == null) return "bg-zinc-800/50 text-zinc-400 border-zinc-700/50";
+  if (v == null) return "bg-slate-100 text-slate-600 border-slate-200";
   return v > 0
-    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
     : v < 0
-    ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
-    : "bg-zinc-800/50 text-zinc-400 border-zinc-700/50";
+    ? "bg-rose-50 text-rose-700 border-rose-200"
+    : "bg-slate-100 text-slate-600 border-slate-200";
 }
 
 
@@ -105,7 +105,7 @@ function FormattedText({ text }) {
   if (!text) return null;
   const paragraphs = text.split("\n\n");
   return (
-    <div className="space-y-3 text-sm text-zinc-300 leading-relaxed font-normal">
+    <div className="space-y-3 text-sm text-slate-700 leading-relaxed font-normal">
       {paragraphs.map((para, i) => {
         const parts = para.split(/(\*\*.*?\*\*)/g);
         return (
@@ -113,7 +113,7 @@ function FormattedText({ text }) {
             {parts.map((part, j) => {
               if (part.startsWith("**") && part.endsWith("**")) {
                 return (
-                  <strong key={j} className="font-bold text-zinc-100">
+                  <strong key={j} className="font-bold text-slate-900">
                     {part.slice(2, -2)}
                   </strong>
                 );
@@ -127,18 +127,17 @@ function FormattedText({ text }) {
   );
 }
 
-// Card: title in sentence case, no uppercase forcing
 function Card({ title, children, className = "" }) {
   return (
     <div
-      className={`bg-zinc-900/90 backdrop-blur-md border border-zinc-800/60 hover:border-zinc-700/80 hover:shadow-[0_0_20px_rgba(168,85,247,0.12)] rounded-2xl overflow-hidden shadow-xl transition-all duration-200 ${className}`}
+      className={`bg-white border border-slate-200/90 hover:border-slate-300 hover:shadow-md rounded-2xl overflow-hidden shadow-sm transition-all duration-200 ${className}`}
     >
       {title && (
-        <div className="px-5 py-3 border-b border-zinc-800/60 bg-zinc-950/40 flex items-center justify-between">
-          <span className="text-sm font-semibold text-zinc-300">
+        <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+          <span className="text-sm font-semibold text-slate-700">
             {title}
           </span>
-          <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-purple-600" />
         </div>
       )}
       <div className="p-5">{children}</div>
@@ -146,36 +145,35 @@ function Card({ title, children, className = "" }) {
   );
 }
 
-// Metric: larger value, tighter padding, label in sentence case
 function Metric({ label, value, sub, color, badge }) {
   return (
-    <div className="bg-zinc-950/60 rounded-xl px-4 py-3 border border-zinc-800/60 hover:border-zinc-700/80 transition-all duration-200 flex flex-col justify-between">
-      <div className="text-[11px] font-medium text-zinc-500 mb-1">{label}</div>
-      <div className={`text-2xl font-bold tracking-tight tabular-nums ${color || "text-zinc-100"}`}>
+    <div className="bg-slate-50/80 rounded-xl px-4 py-3 border border-slate-200/80 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+      <div className="text-[11px] font-medium text-slate-500 mb-1">{label}</div>
+      <div className={`text-2xl font-bold tracking-tight tabular-nums ${color || "text-slate-900"}`}>
         {value}
       </div>
       {badge ? (
         <div className="mt-1">{badge}</div>
       ) : sub ? (
-        <div className="text-[11px] text-zinc-400 mt-0.5 font-medium leading-snug">{sub}</div>
+        <div className="text-[11px] text-slate-500 mt-0.5 font-medium leading-snug">{sub}</div>
       ) : null}
     </div>
   );
 }
 
-function ScoreBar({ label, score, max, color = "bg-purple-500" }) {
+function ScoreBar({ label, score, max, color = "bg-purple-600" }) {
   const pctWidth = max > 0 ? Math.round((score / max) * 100) : 0;
   return (
     <div className="mb-3">
       <div className="flex justify-between text-sm mb-1.5">
-        <span className="text-zinc-300 font-medium">{label}</span>
-        <span className="font-bold text-zinc-100 tabular-nums">
+        <span className="text-slate-700 font-medium">{label}</span>
+        <span className="font-bold text-slate-900 tabular-nums">
           {score}/{max}
         </span>
       </div>
-      <div className="h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+      <div className="h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
         <div
-          className={`h-full rounded-full transition-all duration-700 ease-out shadow-sm ${color}`}
+          className={`h-full rounded-full transition-all duration-700 ease-out ${color}`}
           style={{ width: `${pctWidth}%` }}
         />
       </div>
@@ -188,8 +186,8 @@ function Flag({ text, type }) {
     <div
       className={`flex gap-2.5 items-start text-sm py-2.5 px-3.5 border rounded-xl mb-2 font-medium leading-relaxed transition-all duration-200 ${
         type === "good"
-          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-          : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+          ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+          : "bg-rose-50 border-rose-200 text-rose-800"
       }`}
     >
       <span className="shrink-0">{type === "good" ? "✓" : "⚠"}</span>
@@ -227,13 +225,13 @@ function StockPriceChart({ history }) {
             {
               label: "Price (₹)",
               data: dataPoints,
-              borderColor: "#a855f7",
+              borderColor: "#7c3aed",
               borderWidth: 2,
               pointRadius: 1,
               pointHoverRadius: 6,
               tension: 0.25,
               fill: "origin",
-              backgroundColor: "rgba(168, 85, 247, 0.08)",
+              backgroundColor: "rgba(124, 58, 237, 0.08)",
             },
           ],
         },
@@ -244,11 +242,11 @@ function StockPriceChart({ history }) {
           scales: {
             x: {
               grid: { display: false },
-              ticks: { maxTicksLimit: 8, font: { size: 11 }, color: "#71717a" },
+              ticks: { maxTicksLimit: 8, font: { size: 11 }, color: "#64748b" },
             },
             y: {
-              grid: { color: "rgba(255, 255, 255, 0.03)" },
-              ticks: { font: { size: 11 }, color: "#71717a" },
+              grid: { color: "rgba(15, 23, 42, 0.06)" },
+              ticks: { font: { size: 11 }, color: "#64748b" },
             },
           },
         },
@@ -263,9 +261,9 @@ function StockPriceChart({ history }) {
   }, [history]);
 
   return (
-    <div className="w-full h-72 bg-zinc-900/90 backdrop-blur-md border border-zinc-800/80 rounded-2xl p-5 shadow-xl">
+    <div className="w-full h-72 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <span className="text-sm font-semibold text-zinc-300">30-Day Price Trend</span>
+        <span className="text-sm font-semibold text-slate-700">30-Day Price Trend</span>
       </div>
       <div className="w-full h-52">
         <canvas ref={canvasRef} />
@@ -323,11 +321,7 @@ function buildPlainLanguageSummary(data) {
   const healthDesc =
     piot.score == null
       ? ""
-      : piot.score >= 7
-      ? `, and it passed **${piot.score} out of 9** financial health checks`
-      : piot.score >= 4
-      ? `, and it passed **${piot.score} out of 9** financial health checks`
-      : `, though it only passed **${piot.score} out of 9** financial health checks`;
+      : `, and it passed **${piot.score} out of 9** financial health checks`;
 
   const s3 = `${debtDesc}${healthDesc}.`;
 
@@ -375,10 +369,7 @@ function StockDashboard({ data }) {
 
   const flags = verdict.flags || [];
   const warnings = verdict.warnings || [];
-  // Keep ticker as-is from backend (already stripped of .NS)
   const displayTicker = data.ticker || "";
-
-  // Piotroski score: treat 0 as valid, only null/undefined as missing
   const piotScore = piot.score != null ? piot.score : null;
 
   useEffect(() => {
@@ -416,27 +407,24 @@ function StockDashboard({ data }) {
   return (
     <div className="space-y-5 animate-in fade-in duration-300 w-full">
       {/* Stock Header Card */}
-      <div className="bg-zinc-900/90 backdrop-blur-md border border-zinc-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/5 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm relative overflow-hidden">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
           <div>
             <div className="flex items-center gap-3">
-              {/* Ticker in original uppercase as NSE stores it */}
-              <h2 className="text-3xl font-extrabold tracking-tight text-white">
+              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
                 {displayTicker}
               </h2>
-              <span className="text-xs font-mono font-bold bg-zinc-800 text-zinc-300 px-2.5 py-1 rounded-lg border border-zinc-700/60">
+              <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200">
                 NSE
               </span>
             </div>
-            <p className="text-sm text-zinc-400 font-medium mt-0.5">
+            <p className="text-sm text-slate-600 font-medium mt-0.5">
               {data.company_name}{data.sector ? ` · ${data.sector}` : ""}
             </p>
           </div>
 
           <div className="text-left md:text-right">
-            <div className="text-4xl font-extrabold tracking-tight tabular-nums text-white">
+            <div className="text-4xl font-extrabold tracking-tight tabular-nums text-slate-900">
               ₹{num(price.current_price)}
             </div>
             <div
@@ -450,17 +438,17 @@ function StockDashboard({ data }) {
         </div>
 
         {/* 52-Week Range Bar */}
-        <div className="bg-zinc-950/60 rounded-xl px-4 py-3 border border-zinc-800/60 mb-5">
-          <div className="flex justify-between text-sm text-zinc-400 font-medium mb-2">
+        <div className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-200/80 mb-5">
+          <div className="flex justify-between text-sm text-slate-600 font-medium mb-2">
             <span>52W Low: ₹{price.low_52w || "—"}</span>
-            <span className="text-purple-300 font-semibold">
+            <span className="text-purple-700 font-semibold">
               {price.position_in_52w_range_pct || 50}% of range
             </span>
             <span>52W High: ₹{price.high_52w || "—"}</span>
           </div>
-          <div className="h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+          <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-purple-600 to-indigo-500 rounded-full transition-all duration-700"
+              className="h-full bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full transition-all duration-700"
               style={{
                 width: `${Math.max(
                   5,
@@ -481,9 +469,9 @@ function StockDashboard({ data }) {
           ].map(({ label, val }) => (
             <div
               key={label}
-              className="bg-zinc-950/60 rounded-xl p-3 border border-zinc-800/60 text-center"
+              className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center"
             >
-              <div className="text-[11px] font-medium text-zinc-500 mb-1">{label}</div>
+              <div className="text-[11px] font-medium text-slate-500 mb-1">{label}</div>
               <div className={`text-lg font-bold tabular-nums ${changeColor(val)}`}>
                 {pct(val)}
               </div>
@@ -492,7 +480,7 @@ function StockDashboard({ data }) {
         </div>
 
         {/* Tab Selection */}
-        <div className="flex gap-2 border-b border-zinc-800/80 pb-3">
+        <div className="flex gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
           {[
             { id: "overview", label: "Overview" },
             { id: "financials", label: "Financials" },
@@ -502,10 +490,10 @@ function StockDashboard({ data }) {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 shrink-0 ${
                 activeTab === t.id
-                  ? "bg-purple-600 text-white shadow-md shadow-purple-950/40"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                  ? "bg-purple-600 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
               {t.label}
@@ -537,13 +525,13 @@ function StockDashboard({ data }) {
             <Metric
               label="ROE"
               value={pct(fund.roe)}
-              color={fund.roe != null && fund.roe > 15 ? "text-emerald-400" : "text-zinc-100"}
+              color={fund.roe != null && fund.roe > 15 ? "text-emerald-600" : "text-slate-900"}
               sub="Return on equity"
             />
             <Metric
               label="Piotroski F-Score"
               value={piotScore != null ? `${piotScore}/9` : "—/9"}
-              color={piotScore != null && piotScore >= 7 ? "text-purple-300" : "text-zinc-100"}
+              color={piotScore != null && piotScore >= 7 ? "text-purple-700" : "text-slate-900"}
               sub={piotScore != null ? piot.verdict : "Financial data unavailable"}
             />
           </div>
@@ -557,10 +545,10 @@ function StockDashboard({ data }) {
 
             <Card title="Verdict & analysis">
               <div className="mb-4">
-                <span className="text-xs font-medium text-zinc-500 block mb-1">
+                <span className="text-xs font-medium text-slate-500 block mb-1">
                   Overall signal
                 </span>
-                <span className="inline-block px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-300 border border-purple-500/20 font-bold text-base">
+                <span className="inline-block px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 font-bold text-base">
                   {verdict.overall || "Moderate Opportunity"}
                 </span>
               </div>
@@ -610,7 +598,7 @@ function StockDashboard({ data }) {
               label="Financial health score"
               score={piotScore || 0}
               max={9}
-              color="bg-purple-500"
+              color="bg-purple-600"
             />
             <div className="mt-4">
               {piot.criteria && Object.keys(piot.criteria).length > 0 ? (
@@ -620,21 +608,21 @@ function StockDashboard({ data }) {
                     .replace(/_/g, " ")
                     .replace(/^\w/, (c) => c.toUpperCase());
                   return (
-                    <div key={key} className="flex items-start justify-between text-sm py-1.5 border-b border-zinc-800/40 last:border-0 gap-2">
+                    <div key={key} className="flex items-start justify-between text-sm py-1.5 border-b border-slate-100 last:border-0 gap-2">
                       <div>
-                        <span className={val.pass ? "text-zinc-200 font-medium" : "text-zinc-500"}>{label}</span>
+                        <span className={val.pass ? "text-slate-800 font-medium" : "text-slate-400"}>{label}</span>
                         {val.detail && (
-                          <span className="block text-xs text-zinc-600 mt-0.5">{val.detail}</span>
+                          <span className="block text-xs text-slate-500 mt-0.5">{val.detail}</span>
                         )}
                       </div>
-                      <span className={`font-bold text-xs shrink-0 ${val.pass ? "text-emerald-400" : "text-rose-400/80"}`}>
+                      <span className={`font-bold text-xs shrink-0 ${val.pass ? "text-emerald-600" : "text-rose-600"}`}>
                         {val.pass ? "PASSED" : "FAILED"}
                       </span>
                     </div>
                   );
                 })
               ) : (
-                <p className="text-sm text-zinc-500 mt-2">
+                <p className="text-sm text-slate-500 mt-2">
                   {piot.verdict || "Financial statement data unavailable for this ticker."}
                 </p>
               )}
@@ -675,32 +663,32 @@ function StockDashboard({ data }) {
 
           <Card title="Technical momentum">
             <div className="space-y-3">
-              <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60">
-                <span className="text-xs font-medium text-zinc-500 block mb-1">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span className="text-xs font-medium text-slate-500 block mb-1">
                   Trend signal
                 </span>
-                <span className="text-lg font-bold text-purple-300">
+                <span className="text-lg font-bold text-purple-700">
                   {tech.verdict || "—"}
                 </span>
               </div>
-              <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60">
-                <span className="text-xs font-medium text-zinc-500 block mb-1">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span className="text-xs font-medium text-slate-500 block mb-1">
                   MACD status
                 </span>
                 <span className={`text-lg font-bold capitalize ${
                   (tech.macd_verdict || "").toLowerCase() === "bullish"
-                    ? "text-emerald-400"
-                    : "text-rose-400"
+                    ? "text-emerald-600"
+                    : "text-rose-600"
                 }`}>
                   {tech.macd_verdict || tech.macd_signal || "—"}
                 </span>
               </div>
               {tech.macd != null && (
-                <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60">
-                  <span className="text-xs font-medium text-zinc-500 block mb-1">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-xs font-medium text-slate-500 block mb-1">
                     MACD value / Signal
                   </span>
-                  <span className="text-lg font-bold text-zinc-100 tabular-nums">
+                  <span className="text-lg font-bold text-slate-900 tabular-nums">
                     {num(tech.macd, 3)} / {num(tech.macd_signal, 3)}
                   </span>
                 </div>
@@ -714,8 +702,8 @@ function StockDashboard({ data }) {
       {activeTab === "ai_advisor" && (
         <Card title="Simple summary">
           {aiLoading ? (
-            <div className="flex items-center gap-3 text-sm text-zinc-400 py-2">
-              <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin shrink-0" />
+            <div className="flex items-center gap-3 text-sm text-slate-600 py-2">
+              <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin shrink-0" />
               <span>Writing a simple summary...</span>
             </div>
           ) : (
@@ -724,6 +712,156 @@ function StockDashboard({ data }) {
         </Card>
       )}
     </div>
+  );
+}
+
+
+// ── Empty State Hub (inspired by multibagg.ai research layout) ───────────────
+
+function ResearchLandingHub({ onSelectTicker }) {
+  const topNodes = [
+    {
+      tag: "STOCKS",
+      ticker: "RELIANCE",
+      text: "Check Reliance Industries valuation, debt & 9-point financial health",
+    },
+    {
+      tag: "FUNDAMENTALS",
+      ticker: "HDFCBANK",
+      text: "Inspect HDFC Bank P/E ratio, ROE & YoY profit growth",
+    },
+    {
+      tag: "TECHNICALS",
+      ticker: "TCS",
+      text: "View TCS 50/200-day moving averages, RSI & MACD momentum",
+    },
+  ];
+
+  const bottomNodes = [
+    {
+      tag: "PIOTROSKI",
+      ticker: "INFY",
+      text: "Run Infosys through all 9 Piotroski profitability & leverage checks",
+    },
+    {
+      tag: "GROWTH",
+      ticker: "BAJFINANCE",
+      text: "Analyze Bajaj Finance sales growth, P/B & NBFC debt ratios",
+    },
+    {
+      tag: "AI SUMMARY",
+      ticker: "WIPRO",
+      text: "Get a plain-language 4-sentence summary for Wipro",
+    },
+  ];
+
+  const renderNode = (node) => (
+    <button
+      key={node.ticker}
+      type="button"
+      onClick={() => onSelectTicker(node.ticker)}
+      className="text-center p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-purple-300 hover:shadow-md transition-all group"
+    >
+      <div className="text-xs font-bold tracking-wider text-blue-600 mb-1.5">
+        {node.tag}
+      </div>
+      <p className="text-sm text-slate-700 group-hover:text-slate-900 leading-snug font-medium">
+        {node.text}
+      </p>
+    </button>
+  );
+
+  return (
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-6 md:p-10 shadow-sm">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        {topNodes.map(renderNode)}
+      </div>
+
+      <div className="max-w-xl mx-auto my-4 px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+        <p className="text-sm text-slate-500 font-medium">
+          Click any research card above or search any NSE symbol to begin
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+        {bottomNodes.map(renderNode)}
+      </div>
+    </div>
+  );
+}
+
+
+// ── Footer (Multibagg-style categorized footer) ──────────────────────────────
+
+function SiteFooter({ onSelectTicker }) {
+  const sections = [
+    {
+      title: "Market Explorer",
+      items: ["RELIANCE", "TCS", "INFY", "HDFCBANK", "BAJFINANCE", "WIPRO", "ITC", "TATAMOTORS"],
+      clickable: true,
+    },
+    {
+      title: "Analysis Modules",
+      items: ["Overview", "Financials", "Technicals", "AI Rating"],
+      clickable: false,
+    },
+    {
+      title: "Deep Dive Metrics",
+      items: ["Piotroski F-Score", "Wilder RSI (14)", "MACD (12/26/9)", "50/200-Day SMA", "Debt-to-Equity", "YoY Growth"],
+      clickable: false,
+    },
+    {
+      title: "Data Sources",
+      items: ["Yahoo Finance", "Screener.in", "NSE India", "Google Gemini"],
+      clickable: false,
+    },
+  ];
+
+  return (
+    <footer className="mt-12 border-t border-slate-200 bg-white">
+      <div className="px-6 py-8 w-full space-y-6">
+        {sections.map((sec) => (
+          <div key={sec.title} className="pb-5 border-b border-slate-200/80 last:border-b-0 last:pb-0">
+            <h3 className="text-sm font-bold text-slate-900 mb-2">{sec.title}</h3>
+            <div className="flex flex-wrap items-center gap-y-1 text-sm text-slate-500">
+              {sec.items.map((item, idx) => (
+                <span key={item} className="inline-flex items-center">
+                  {sec.clickable ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectTicker(item);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="hover:text-slate-900 transition-colors font-medium"
+                    >
+                      {item}
+                    </button>
+                  ) : (
+                    <span>{item}</span>
+                  )}
+                  {idx < sec.items.length - 1 && (
+                    <span className="mx-3 text-slate-300">|</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+          <span>NSE Stock Research Terminal · Quantitative Equity Analysis</span>
+          <a
+            href="https://github.com/mandarjondhale/NSE-Stock-Research-Platform"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-slate-600 hover:text-slate-900 font-medium transition-colors"
+          >
+            GitHub Repository
+          </a>
+        </div>
+      </div>
+    </footer>
   );
 }
 
@@ -773,6 +911,7 @@ export default function Page() {
   async function analyze(t) {
     const sym = (t || ticker).trim().toUpperCase();
     if (!sym) return;
+    setTicker(sym);
     setLoading(true);
     setError("");
     setResult(null);
@@ -797,20 +936,19 @@ export default function Page() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-purple-500/30">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-purple-200">
 
       {/* ── Main Content ── */}
       <main className="flex-1 px-6 py-6 w-full space-y-6">
 
         {/* ── Search Header ── */}
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl p-6 shadow-2xl shadow-purple-900/10 hover:border-zinc-700/90 transition-all">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm hover:border-slate-300 transition-all">
           <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
             <div>
-              {/* Larger title, normal sentence case */}
-              <h1 className="text-3xl font-bold tracking-tight text-white mb-1">
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-1">
                 NSE Stock Research Terminal
               </h1>
-              <p className="text-sm text-zinc-400 font-medium">
+              <p className="text-sm text-slate-600 font-medium">
                 Quantitative analysis — Piotroski F-Score, fundamentals, technicals & price data.
               </p>
             </div>
@@ -830,10 +968,10 @@ export default function Page() {
                   onChange={(e) => handleInputChange(e.target.value)}
                   onFocus={() => { if (ticker.trim()) setShowSuggestions(true); }}
                   placeholder="e.g. RELIANCE, TATAMOTORS..."
-                  className="bg-zinc-950 border border-zinc-800/90 rounded-xl px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium w-full"
+                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500 font-medium w-full"
                 />
                 {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full mt-2 bg-zinc-900/95 backdrop-blur-md border border-zinc-800/90 rounded-xl shadow-2xl overflow-hidden z-50 max-h-72 overflow-y-auto">
+                  <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden z-50 max-h-72 overflow-y-auto">
                     {suggestions.map((item) => (
                       <button
                         key={item.symbol}
@@ -843,14 +981,13 @@ export default function Page() {
                           setShowSuggestions(false);
                           analyze(item.symbol);
                         }}
-                        className="w-full text-left px-3.5 py-2.5 hover:bg-zinc-800/80 transition-colors flex items-center justify-between border-b border-zinc-800/40 last:border-0 group"
+                        className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between border-b border-slate-100 last:border-0 group"
                       >
                         <div>
-                          {/* Symbol kept as-is from NSE data */}
-                          <span className="font-bold text-sm text-purple-300 block">{item.symbol}</span>
-                          <span className="text-xs text-zinc-400 truncate max-w-[200px] block">{item.name}</span>
+                          <span className="font-bold text-sm text-purple-700 block">{item.symbol}</span>
+                          <span className="text-xs text-slate-500 truncate max-w-[200px] block">{item.name}</span>
                         </div>
-                        <span className="text-xs text-purple-400/80 font-semibold">Select →</span>
+                        <span className="text-xs text-purple-600 font-semibold">Select →</span>
                       </button>
                     ))}
                   </div>
@@ -860,7 +997,7 @@ export default function Page() {
                 id="analyze-button"
                 type="submit"
                 disabled={loading}
-                className="bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-purple-500/20 active:scale-95 transition-all text-sm tracking-wide shrink-0"
+                className="bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold px-6 py-2.5 rounded-xl shadow-sm active:scale-95 transition-all text-sm tracking-wide shrink-0"
               >
                 {loading ? "Analyzing..." : "Analyze →"}
               </button>
@@ -868,8 +1005,8 @@ export default function Page() {
           </div>
 
           {/* Quick Picks */}
-          <div className="flex items-center gap-2 mt-5 overflow-x-auto pt-3 border-t border-zinc-800/40">
-            <span className="text-xs font-medium text-zinc-500 shrink-0">Quick picks:</span>
+          <div className="flex items-center gap-2 mt-5 overflow-x-auto pt-3 border-t border-slate-100">
+            <span className="text-xs font-medium text-slate-500 shrink-0">Quick picks:</span>
             {popular.map((s) => (
               <button
                 key={s}
@@ -877,7 +1014,7 @@ export default function Page() {
                   setTicker(s);
                   analyze(s);
                 }}
-                className="rounded-full border border-zinc-800/80 bg-zinc-950 text-zinc-300 font-medium px-3.5 py-1 text-sm hover:scale-105 hover:border-purple-500/40 hover:text-purple-300 transition-all cursor-pointer shadow-sm shrink-0"
+                className="rounded-full border border-slate-200 bg-slate-50 text-slate-700 font-medium px-3.5 py-1 text-sm hover:border-purple-300 hover:bg-purple-50 hover:text-purple-700 transition-all cursor-pointer shrink-0"
               >
                 {s}
               </button>
@@ -886,22 +1023,26 @@ export default function Page() {
         </div>
 
         {error && (
-          <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl p-4 text-sm font-semibold">
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-4 text-sm font-semibold">
             ⚠ {error}
           </div>
         )}
 
         {loading && (
-          <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-12 text-center">
-            <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm font-medium text-zinc-400">
+          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+            <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm font-medium text-slate-600">
               Computing quantitative indicators and financial health ratios...
             </p>
           </div>
         )}
 
+        {!result && !loading && <ResearchLandingHub onSelectTicker={analyze} />}
+
         {result && !loading && <StockDashboard data={result} />}
       </main>
+
+      <SiteFooter onSelectTicker={analyze} />
     </div>
   );
 }
