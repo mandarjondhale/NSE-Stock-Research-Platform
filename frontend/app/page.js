@@ -795,17 +795,13 @@ function ResearchLandingHub({ onSelectTicker }) {
 
 function SiteFooter() {
   return (
-    <footer className="mt-12 border-t border-slate-200 bg-white">
-      <div className="px-6 py-8 w-full flex flex-col items-center justify-center text-center space-y-3">
+    <footer className="mt-8 sm:mt-12 border-t border-slate-200 bg-white">
+      <div className="px-4 sm:px-6 py-6 sm:py-8 w-full flex flex-col items-center justify-center text-center space-y-3">
         <p className="text-sm font-medium text-slate-700">
           Made with <span aria-label="love">❤️</span> for India
         </p>
 
-        <p className="text-sm font-bold text-slate-900">
-          Mandar Maruti Jondhale
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-1">
           <a
             href="https://www.linkedin.com/in/mandar-jondhale-345a02207"
             target="_blank"
@@ -926,13 +922,13 @@ export default function Page() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-purple-200">
 
       {/* ── Main Content ── */}
-      <main className="flex-1 px-6 py-6 w-full space-y-6">
+      <main className="flex-1 px-4 sm:px-6 py-4 sm:py-6 w-full space-y-4 sm:space-y-6">
 
         {/* ── Search Header ── */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm hover:border-slate-300 transition-all">
-          <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-sm hover:border-slate-300 transition-all">
+          <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-1">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-1">
                 NSE Stock Research Terminal
               </h1>
               <p className="text-sm text-slate-600 font-medium">
@@ -946,7 +942,7 @@ export default function Page() {
                 setShowSuggestions(false);
                 analyze();
               }}
-              className="flex gap-3 w-full lg:w-auto relative"
+              className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full lg:w-auto relative"
             >
               <div ref={searchContainerRef} className="relative flex-1 lg:w-96">
                 <input
