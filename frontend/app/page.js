@@ -261,11 +261,11 @@ function StockPriceChart({ history }) {
   }, [history]);
 
   return (
-    <div className="w-full h-72 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
+    <div className="w-full h-full min-h-[280px] bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm flex flex-col">
+      <div className="flex items-center justify-between mb-4 shrink-0">
         <span className="text-sm font-semibold text-slate-700">30-Day Price Trend</span>
       </div>
-      <div className="w-full h-52">
+      <div className="w-full flex-1 relative min-h-[220px]">
         <canvas ref={canvasRef} />
       </div>
     </div>
@@ -536,9 +536,9 @@ function StockDashboard({ data }) {
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {price.price_history_30d && (
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-2 flex">
                 <StockPriceChart history={price.price_history_30d} />
               </div>
             )}
