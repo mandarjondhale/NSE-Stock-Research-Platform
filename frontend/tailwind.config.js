@@ -8,7 +8,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ['"Public Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ['"JetBrains Mono"', "monospace"],
       },
     },
