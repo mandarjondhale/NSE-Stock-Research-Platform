@@ -96,7 +96,8 @@ def download_nse_list():
                 {"symbol": "ITC", "name": "ITC LTD"},
                 {"symbol": "WIPRO", "name": "WIPRO LTD"},
                 {"symbol": "BAJFINANCE", "name": "BAJAJ FINANCE LTD"},
-                {"symbol": "TATAMOTORS", "name": "TATA MOTORS LTD"},
+                {"symbol": "TMCV", "name": "TATA MOTORS LTD"},
+                {"symbol": "TMPV", "name": "TATA MOTORS PASSENGER VEHICLES LTD"},
                 {"symbol": "ASIANPAINT", "name": "ASIAN PAINTS LTD"},
                 {"symbol": "SUNPHARMA", "name": "SUN PHARMACEUTICAL INDUSTRIES LTD"}
             ]
@@ -122,7 +123,7 @@ def load_nse_list():
 async def prewarm_cache_loop():
     popular_tickers = [
         "RELIANCE.NS", "TCS.NS", "INFY.NS", "HDFCBANK.NS", "ITC.NS",
-        "WIPRO.NS", "BAJFINANCE.NS", "TATAMOTORS.NS", "ASIANPAINT.NS", "SUNPHARMA.NS"
+        "WIPRO.NS", "BAJFINANCE.NS", "TMCV.NS", "ASIANPAINT.NS", "SUNPHARMA.NS"
     ]
     print("Pre-warming background task started.")
     while True:
@@ -213,6 +214,12 @@ def root():
     }
 
 
+TICKER_ALIASES = {
+    "TATAMOTORS.NS": "TMCV.NS",
+    "TATAMOTORS.BO": "TMCV.BO",
+}
+
+
 @app.post("/api/stock/analyze")
 async def analyze_stock(req: TickerRequest):
     """
@@ -222,6 +229,7 @@ async def analyze_stock(req: TickerRequest):
     ticker = req.ticker.upper().strip()
     if "." not in ticker:
         ticker += ".NS"
+    ticker = TICKER_ALIASES.get(ticker, ticker)
 
     cache_key = f"stock_analysis:{ticker}"
     cached_data = cache_instance.get(cache_key)

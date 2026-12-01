@@ -863,7 +863,7 @@ export default function Page() {
 
   const popular = [
     "RELIANCE", "TCS", "INFY", "HDFCBANK", "ITC",
-    "WIPRO", "BAJFINANCE", "TATAMOTORS", "ASIANPAINT", "SUNPHARMA",
+    "WIPRO", "BAJFINANCE", "TMCV", "TMPV", "ASIANPAINT", "SUNPHARMA",
   ];
 
   const handleInputChange = (val) => {
@@ -950,7 +950,7 @@ export default function Page() {
                   value={ticker}
                   onChange={(e) => handleInputChange(e.target.value)}
                   onFocus={() => { if (ticker.trim()) setShowSuggestions(true); }}
-                  placeholder="e.g. RELIANCE, TATAMOTORS..."
+                  placeholder="e.g. RELIANCE, TCS, TMCV..."
                   className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500 font-medium w-full"
                 />
                 {showSuggestions && suggestions.length > 0 && (
