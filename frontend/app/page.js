@@ -791,75 +791,62 @@ function ResearchLandingHub({ onSelectTicker }) {
 }
 
 
-// ── Footer (Multibagg-style categorized footer) ──────────────────────────────
+// ── Footer ───────────────────────────────────────────────────────────────────
 
-function SiteFooter({ onSelectTicker }) {
-  const sections = [
-    {
-      title: "Market Explorer",
-      items: ["RELIANCE", "TCS", "INFY", "HDFCBANK", "BAJFINANCE", "WIPRO", "ITC", "TATAMOTORS"],
-      clickable: true,
-    },
-    {
-      title: "Analysis Modules",
-      items: ["Overview", "Financials", "Technicals", "AI Rating"],
-      clickable: false,
-    },
-    {
-      title: "Deep Dive Metrics",
-      items: ["Piotroski F-Score", "Wilder RSI (14)", "MACD (12/26/9)", "50/200-Day SMA", "Debt-to-Equity", "YoY Growth"],
-      clickable: false,
-    },
-    {
-      title: "Data Sources",
-      items: ["Yahoo Finance", "Screener.in", "NSE India", "Google Gemini"],
-      clickable: false,
-    },
-  ];
-
+function SiteFooter() {
   return (
     <footer className="mt-12 border-t border-slate-200 bg-white">
-      <div className="px-6 py-8 w-full space-y-6">
-        {sections.map((sec) => (
-          <div key={sec.title} className="pb-5 border-b border-slate-200/80 last:border-b-0 last:pb-0">
-            <h3 className="text-sm font-bold text-slate-900 mb-2">{sec.title}</h3>
-            <div className="flex flex-wrap items-center gap-y-1 text-sm text-slate-500">
-              {sec.items.map((item, idx) => (
-                <span key={item} className="inline-flex items-center">
-                  {sec.clickable ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectTicker(item);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className="hover:text-slate-900 transition-colors font-medium"
-                    >
-                      {item}
-                    </button>
-                  ) : (
-                    <span>{item}</span>
-                  )}
-                  {idx < sec.items.length - 1 && (
-                    <span className="mx-3 text-slate-300">|</span>
-                  )}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
+      <div className="px-6 py-8 w-full flex flex-col items-center justify-center text-center space-y-3">
+        <p className="text-sm font-medium text-slate-700">
+          Made with <span aria-label="love">❤️</span> for India
+        </p>
 
-        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
-          <span>NSE Stock Research Terminal · Quantitative Equity Analysis</span>
+        <p className="text-sm font-bold text-slate-900">
+          Mandar Maruti Jondhale
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          <a
+            href="https://www.linkedin.com/in/mandar-jondhale-345a02207"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-xs font-semibold text-slate-700 hover:text-blue-700 transition-colors"
+          >
+            <svg className="w-4 h-4 fill-current text-[#0A66C2]" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+            </svg>
+            <span>LinkedIn</span>
+          </a>
+
           <a
             href="https://github.com/mandarjondhale/NSE-Stock-Research-Platform"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-slate-600 hover:text-slate-900 font-medium transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
           >
-            GitHub Repository
+            <svg className="w-4 h-4 fill-current text-slate-900" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z" />
+            </svg>
+            <span>GitHub</span>
+          </a>
+
+          <a
+            href="mailto:mandarjondhale@gmail.com"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold text-slate-700 hover:text-rose-700 transition-colors"
+          >
+            <svg className="w-4 h-4 fill-current text-rose-600" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
+            </svg>
+            <span>mandarjondhale@gmail.com</span>
           </a>
         </div>
+
+        <p className="text-xs text-slate-500">
+          For any queries, reach out at{" "}
+          <a href="mailto:mandarjondhale@gmail.com" className="text-slate-700 hover:underline font-medium">
+            mandarjondhale@gmail.com
+          </a>
+        </p>
       </div>
     </footer>
   );
