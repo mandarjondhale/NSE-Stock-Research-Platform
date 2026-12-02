@@ -67,13 +67,27 @@ def get_screener_fundamentals(ticker: str) -> dict:
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     }
 
+    def _has_top_ratios(html_text: str) -> bool:
+        s = BeautifulSoup(html_text, "html.parser")
+        ul = s.find("ul", id="top-ratios")
+        if not ul:
+            return False
+        populated = 0
+        for li in ul.find_all("li"):
+            val_elem = li.find("span", class_="number")
+            if val_elem and val_elem.text.strip():
+                populated += 1
+        return populated >= 2
+
     try:
         response = requests.get(url, headers=headers, timeout=8)
 
-        # Fallback to standalone if consolidated page doesn't exist
-        if response.status_code != 200:
-            url = f"https://www.screener.in/company/{clean_ticker}/"
-            response = requests.get(url, headers=headers, timeout=8)
+        # Fallback to standalone if consolidated page doesn't exist OR has empty top-ratios
+        if response.status_code != 200 or not _has_top_ratios(response.text):
+            standalone_url = f"https://www.screener.in/company/{clean_ticker}/"
+            standalone_resp = requests.get(standalone_url, headers=headers, timeout=8)
+            if standalone_resp.status_code == 200:
+                response = standalone_resp
 
         if response.status_code != 200:
             return {}
